@@ -95,7 +95,7 @@ public enum CFBContainer {
             if !node.children.isEmpty {
                 let sortedChildren = node.children.sorted { CFBNode.compareNames($0.name, $1.name) < 0 }
                 let childIDs = sortedChildren.map { flatten($0) }
-                let maxDepth = Int(log2(Double(childIDs.count)))
+                let maxDepth = Int.bitWidth - 1 - childIDs.count.leadingZeroBitCount
 
                 func buildBalancedBST(lo: Int, hi: Int, depth: Int) -> Int32 {
                     if lo > hi { return -1 }
