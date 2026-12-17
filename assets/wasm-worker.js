@@ -73,7 +73,17 @@ async function runXml2Mpp(args, inputFiles) {
     wasi_snapshot_preview1: wasi.wasiImport
   });
 
-  const exitCode = wasi.start(instance);
+  let exitCode;
+  try {
+    exitCode = wasi.start(instance);
+  } catch (err) {
+    const dec = new TextDecoder('utf-8');
+    const stderr = dec.decode(concatBytes(stderrChunks)).trim();
+    if (stderr) {
+      throw new Error(`${err && err.message ? err.message : String(err)}: ${stderr}`);
+    }
+    throw err;
+  }
   const dec = new TextDecoder('utf-8');
   const stdout = dec.decode(concatBytes(stdoutChunks)).trim();
   const stderr = dec.decode(concatBytes(stderrChunks)).trim();

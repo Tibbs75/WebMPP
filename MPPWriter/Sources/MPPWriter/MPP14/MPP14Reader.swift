@@ -166,7 +166,7 @@ internal enum MPP14Reader {
             xml += "<Estimated>\(t.isEstimated ? 1 : 0)</Estimated>\n"
             if t.isRollup { xml += "<Rollup>1</Rollup>\n" }
             if t.hideBar { xml += "<HideBar>1</HideBar>\n" }
-            if t.workMinutes > 0 { xml += "<Work>\(formatIsoDur(tenthsOfMin: Int32(clamping: Int((t.workMinutes * 10.0).rounded()))))</Work>\n" }
+            if t.workMinutes > 0 { xml += "<Work>\(formatIsoDur(tenthsOfMin: BinaryReader.clampDoubleToInt32(t.workMinutes * 10.0)))</Work>\n" }
             if let stopDt = t.stop { xml += "<Stop>\(stopDt.isoString)</Stop>\n" }
             if let resDt = t.resume { xml += "<Resume>\(resDt.isoString)</Resume>\n" }
             xml += "<PercentComplete>\(t.percentComplete)</PercentComplete>\n"
@@ -174,10 +174,10 @@ internal enum MPP14Reader {
             if let aStart = t.actualStart { xml += "<ActualStart>\(aStart.isoString)</ActualStart>\n" }
             if let aFin = t.actualFinish { xml += "<ActualFinish>\(aFin.isoString)</ActualFinish>\n" }
             if t.actualDurationTenths > 0 { xml += "<ActualDuration>\(formatIsoDur(tenthsOfMin: t.actualDurationTenths))</ActualDuration>\n" }
-            if t.actualWorkMinutes > 0 { xml += "<ActualWork>\(formatIsoDur(tenthsOfMin: Int32(clamping: Int((t.actualWorkMinutes * 10.0).rounded()))))</ActualWork>\n" }
+            if t.actualWorkMinutes > 0 { xml += "<ActualWork>\(formatIsoDur(tenthsOfMin: BinaryReader.clampDoubleToInt32(t.actualWorkMinutes * 10.0)))</ActualWork>\n" }
             xml += "<RemainingDuration>\(formatIsoDur(tenthsOfMin: t.remainingDurationTenths))</RemainingDuration>\n"
             if t.workMinutes > 0 || t.remainingWorkMinutes > 0 {
-                xml += "<RemainingWork>\(formatIsoDur(tenthsOfMin: Int32(clamping: Int((t.remainingWorkMinutes * 10.0).rounded()))))</RemainingWork>\n"
+                xml += "<RemainingWork>\(formatIsoDur(tenthsOfMin: BinaryReader.clampDoubleToInt32(t.remainingWorkMinutes * 10.0)))</RemainingWork>\n"
             }
             xml += "<EffortDriven>\(t.isEffortDriven ? 1 : 0)</EffortDriven>\n"
             xml += "<ConstraintType>\(t.constraintType)</ConstraintType>\n"
@@ -223,11 +223,11 @@ internal enum MPP14Reader {
             if a.hasActualFinish, let f = a.finish { xml += "<ActualFinish>\(f.isoString)</ActualFinish>" }
             if let stp = a.stop { xml += "<Stop>\(stp.isoString)</Stop>" }
             if let res = a.resume { xml += "<Resume>\(res.isoString)</Resume>" }
-            if a.workMinutes > 0 { xml += "<Work>\(formatIsoDur(tenthsOfMin: Int32(clamping: Int((a.workMinutes * 10.0).rounded()))))</Work>" }
-            if a.regularWorkMinutes > 0 { xml += "<RegularWork>\(formatIsoDur(tenthsOfMin: Int32(clamping: Int((a.regularWorkMinutes * 10.0).rounded()))))</RegularWork>" }
-            if a.actualWorkMinutes > 0 { xml += "<ActualWork>\(formatIsoDur(tenthsOfMin: Int32(clamping: Int((a.actualWorkMinutes * 10.0).rounded()))))</ActualWork>" }
+            if a.workMinutes > 0 { xml += "<Work>\(formatIsoDur(tenthsOfMin: BinaryReader.clampDoubleToInt32(a.workMinutes * 10.0)))</Work>" }
+            if a.regularWorkMinutes > 0 { xml += "<RegularWork>\(formatIsoDur(tenthsOfMin: BinaryReader.clampDoubleToInt32(a.regularWorkMinutes * 10.0)))</RegularWork>" }
+            if a.actualWorkMinutes > 0 { xml += "<ActualWork>\(formatIsoDur(tenthsOfMin: BinaryReader.clampDoubleToInt32(a.actualWorkMinutes * 10.0)))</ActualWork>" }
             if a.workMinutes > 0 || a.remainingWorkMinutes > 0 {
-                xml += "<RemainingWork>\(formatIsoDur(tenthsOfMin: Int32(clamping: Int((a.remainingWorkMinutes * 10.0).rounded()))))</RemainingWork>"
+                xml += "<RemainingWork>\(formatIsoDur(tenthsOfMin: BinaryReader.clampDoubleToInt32(a.remainingWorkMinutes * 10.0)))</RemainingWork>"
             }
             if a.hasActualFinish {
                 xml += "<PercentWorkComplete>100</PercentWorkComplete>"
@@ -287,16 +287,15 @@ internal enum MPP14Reader {
             guard let vm = varMeta, let vd = var2Data, vm.count >= 24 else { return }
             let vmR = BinaryReader(vm)
             let vdR = BinaryReader(vd)
-            let count = Int(vmR.readUInt32LE(at: 8))
+            let count = min(vmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (vm.count - 24) / 12))
             map.reserveCapacity(count)
             for i in 0..<count {
                 let p = 24 + i * 12
                 guard p + 12 <= vm.count else { break }
                 let uid = vmR.readInt32LE(at: p)
-                let off = Int(vmR.readUInt32LE(at: p + 4))
+                guard let off = vmR.readSafeUInt32AsInt(at: p + 4) else { continue }
                 let fid = vmR.readUInt16LE(at: p + 8)
-                guard off + 4 <= vd.count else { continue }
-                let len = Int(vdR.readUInt32LE(at: off))
+                guard off + 4 <= vd.count, let len = vdR.readSafeUInt32AsInt(at: off) else { continue }
                 guard len >= 0 && off + 4 + len <= vd.count else { continue }
                 let key = (UInt64(UInt32(bitPattern: uid)) << 16) | UInt64(fid)
                 map[key] = vdR.slice(at: off + 4, length: len)
@@ -325,7 +324,7 @@ internal enum MPP14Reader {
             self.fd = fdNode.data
             self.f2m = storage.children.first(where: { $0.name == "Fixed2Meta" })?.data
             self.f2d = storage.children.first(where: { $0.name == "Fixed2Data" })?.data
-            let cnt = Int(BinaryReader(fm).readUInt32LE(at: 8))
+            let cnt = min(BinaryReader(fm).readSafeUInt32AsInt(at: 8) ?? 0, max(0, (fm.count - 16) / 8))
             self.rowCount = cnt
             self.fmStride = cnt > 0 ? max(8, (fm.count - 16) / cnt) : 0
             if let f2m, f2m.count >= 16, cnt > 0 {
@@ -337,8 +336,11 @@ internal enum MPP14Reader {
 
         func fixedRowOffset(_ i: Int) -> (offset: Int, length: Int) {
             let r = BinaryReader(fm)
-            let off = Int(r.readUInt32LE(at: 16 + i * fmStride + 4))
-            let nextOff = (i + 1 < rowCount) ? Int(r.readUInt32LE(at: 16 + (i + 1) * fmStride + 4)) : fd.count
+            let p = 16 + i * fmStride + 4
+            guard p + 4 <= fm.count, let off = r.readSafeUInt32AsInt(at: p), off <= fd.count else { return (fd.count, 0) }
+            let nextP = 16 + (i + 1) * fmStride + 4
+            let nextOff = (i + 1 < rowCount && nextP + 4 <= fm.count)
+                ? (r.readSafeUInt32AsInt(at: nextP) ?? fd.count) : fd.count
             let len = nextOff >= off ? (nextOff - off) : max(0, fd.count - off)
             return (off, len)
         }
@@ -346,9 +348,9 @@ internal enum MPP14Reader {
         func fixed2RowOffset(_ i: Int) -> (offset: Int, length: Int)? {
             guard let f2m, let f2d, f2mStride > 0, 16 + i * f2mStride + 8 <= f2m.count else { return nil }
             let r = BinaryReader(f2m)
-            let off = Int(r.readUInt32LE(at: 16 + i * f2mStride + 4))
+            guard let off = r.readSafeUInt32AsInt(at: 16 + i * f2mStride + 4), off <= f2d.count else { return nil }
             let nextOff = (i + 1 < rowCount && 16 + (i + 1) * f2mStride + 8 <= f2m.count)
-                ? Int(r.readUInt32LE(at: 16 + (i + 1) * f2mStride + 4)) : f2d.count
+                ? (r.readSafeUInt32AsInt(at: 16 + (i + 1) * f2mStride + 4) ?? f2d.count) : f2d.count
             let len = nextOff >= off ? (nextOff - off) : max(0, f2d.count - off)
             return (off, len)
         }
@@ -439,7 +441,7 @@ internal enum MPP14Reader {
                             shifts.append(CalShift(fromTenths: st, toTenths: et))
                         }
                     }
-                    let nameLen = Int(br.readUInt32LE(at: pos + 88))
+                    guard let nameLen = br.readSafeUInt32AsInt(at: pos + 88), pos + 92 + nameLen <= blob.count else { break }
                     let aligned = (nameLen + 3) & ~3
                     var exName = ""
                     if nameLen > 0 && pos + 92 + nameLen <= blob.count {
@@ -871,14 +873,13 @@ internal enum MPP14Reader {
         let magic = Data("<TLViewData".utf16.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] })
         let vmR = BinaryReader(vm)
         let vdR = BinaryReader(vd)
-        let count = Int(vmR.readUInt32LE(at: 8))
+        let count = min(vmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (vm.count - 24) / 12))
         var tlXML: String?
         for i in 0..<count {
             let p = 24 + i * 12
             guard p + 12 <= vm.count else { break }
-            let off = Int(vmR.readUInt32LE(at: p + 4))
-            guard off + 4 <= vd.count else { continue }
-            let len = Int(vdR.readUInt32LE(at: off))
+            guard let off = vmR.readSafeUInt32AsInt(at: p + 4), off + 4 <= vd.count else { continue }
+            guard let len = vdR.readSafeUInt32AsInt(at: off) else { continue }
             guard len >= magic.count && off + 4 + len <= vd.count else { continue }
             let slice = vdR.slice(at: off + 4, length: len)
             if slice.prefix(magic.count) == magic {
@@ -903,7 +904,7 @@ internal enum MPP14Reader {
 
         let fmR = BinaryReader(fm)
         let fdR = BinaryReader(fd)
-        let rowCount = Int(fmR.readUInt32LE(at: 8))
+        let rowCount = min(fmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (fm.count - 16) / 8))
         let stride = rowCount > 0 ? max(10, (fm.count - 16) / rowCount) : 10
 
         var chosenUID: Int32?
@@ -915,8 +916,7 @@ internal enum MPP14Reader {
         for i in 0..<rowCount {
             let fmo = 16 + i * stride
             guard fmo + 8 <= fm.count else { break }
-            let fdo = Int(fmR.readUInt32LE(at: fmo + 4))
-            guard fdo + 114 <= fd.count else { continue }
+            guard let fdo = fmR.readSafeUInt32AsInt(at: fmo + 4), fdo + 114 <= fd.count else { continue }
             let uid = fdR.readInt32LE(at: fdo)
             let isSplit = fdR.readUInt16LE(at: fdo + 110) != 0
             let vType = fdR.readUInt16LE(at: fdo + 112)
@@ -1010,7 +1010,7 @@ internal enum MPP14Reader {
            let ctVD = ctNode.children.first(where: { $0.name == "Var2Data" })?.data {
             let ctR = BinaryReader(ctVM)
             let vdR = BinaryReader(ctVD)
-            let cnt = ctVM.count >= 24 ? Int(ctR.readUInt32LE(at: 8)) : 0
+            let cnt = ctVM.count >= 24 ? min(ctR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (ctVM.count - 24) / 12)) : 0
             var bestBlob: Data?
             var bestScore = -1
             for i in 0..<cnt {
@@ -1018,9 +1018,8 @@ internal enum MPP14Reader {
                 guard p + 12 <= ctVM.count else { break }
                 let fid = ctR.readUInt16LE(at: p + 8)
                 guard fid == 6 else { continue }
-                let off = Int(ctR.readUInt32LE(at: p + 4))
-                guard off + 4 <= ctVD.count else { continue }
-                let len = Int(vdR.readUInt32LE(at: off))
+                guard let off = ctR.readSafeUInt32AsInt(at: p + 4), off + 4 <= ctVD.count else { continue }
+                guard let len = vdR.readSafeUInt32AsInt(at: off) else { continue }
                 guard len >= 12 + 115 && (len - 12) % 115 == 0 && off + 4 + len <= ctVD.count else { continue }
                 let blob = vdR.slice(at: off + 4, length: len)
                 let br = BinaryReader(blob)
@@ -1060,13 +1059,14 @@ internal enum MPP14Reader {
     internal static func parsePropsMap(_ data: Data) -> [UInt32: Data] {
         guard data.count >= 16 else { return [:] }
         let r = BinaryReader(data)
-        let count = Int(r.readUInt32LE(at: 12))
+        // Props14 header stores item count as UInt16 at offset 12 (bytes 14..15 hold view/stream flags, e.g. 0xB101).
+        let count = Int(r.readUInt16LE(at: 12))
         var pos = 16
         var out: [UInt32: Data] = [:]
-        out.reserveCapacity(count)
+        out.reserveCapacity(min(count, max(0, (data.count - 16) / 12)))
         for _ in 0..<count {
             guard pos + 12 <= data.count else { break }
-            let sz = Int(r.readUInt32LE(at: pos))
+            guard let sz = r.readSafeUInt32AsInt(at: pos) else { break }
             let key = r.readUInt32LE(at: pos + 4)
             pos += 12
             guard sz >= 0 && pos + sz <= data.count else { break }
@@ -1188,9 +1188,10 @@ internal enum MPP14Reader {
     }
 
     private static func formatDouble(_ v: Double) -> String {
-        if v.rounded() == v { return String(Int(v)) }
+        guard v.isFinite else { return "0" }
+        if v.rounded() == v && abs(v) < 9e15 { return String(Int64(v)) }
         let neg = v < 0
-        let scaled = Int64((abs(v) * 100.0).rounded())
+        let scaled = Int64(min(9e15, (abs(v) * 100.0).rounded()))
         let whole = scaled / 100
         let frac = Int(scaled % 100)
         return "\(neg ? "-" : "")\(whole).\(pad2(frac))"

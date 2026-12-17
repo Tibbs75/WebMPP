@@ -1,5 +1,5 @@
 /* WebMPP offline-first PWA Service Worker */
-const CACHE = 'webmpp-v1.0.1';
+const CACHE = 'webmpp-v1.0.2';
 const CORE_ASSETS = [
   './',
   './index.html',

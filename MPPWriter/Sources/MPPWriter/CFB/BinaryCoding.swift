@@ -181,6 +181,23 @@ public struct BinaryReader: Sendable {
         return b0 | b1 | b2 | b3
     }
 
+    /// Reads a little-endian UInt32 as a non-negative `Int`, returning `nil` for sentinel/out-of-range values (>= 2^31)
+    /// so 32-bit platforms such as `wasm32` never trap on `0xFFFF_FFFF` deleted offsets or garbage counts.
+    public func readSafeUInt32AsInt(at offset: Int) -> Int? {
+        let v = readUInt32LE(at: offset)
+        guard v <= UInt32(Int32.max) else { return nil }
+        return Int(v)
+    }
+
+    /// Safely rounds and clamps a `Double` into `Int32` without trapping on `NaN`, `Infinity`, or 32-bit `Int` overflow.
+    internal static func clampDoubleToInt32(_ value: Double) -> Int32 {
+        guard value.isFinite else { return 0 }
+        let r = value.rounded()
+        if r >= Double(Int32.max) { return Int32.max }
+        if r <= Double(Int32.min) { return Int32.min }
+        return Int32(r)
+    }
+
     public func readInt32LE(at offset: Int) -> Int32 {
         Int32(bitPattern: readUInt32LE(at: offset))
     }

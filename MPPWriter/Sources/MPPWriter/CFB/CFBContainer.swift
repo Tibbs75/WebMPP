@@ -321,13 +321,16 @@ public enum CFBContainer {
         let secSize = 1 << secShift
         let miniSize = 1 << miniShift
         let firstDirSec = r.readUInt32LE(at: 0x30)
-        let cutoff = Int(r.readUInt32LE(at: 0x38))
+        let cutoff = r.readSafeUInt32AsInt(at: 0x38) ?? 4096
         let firstMiniFAT = r.readUInt32LE(at: 0x3C)
-        let numMiniFAT = Int(r.readUInt32LE(at: 0x40))
+        let numMiniFAT = r.readSafeUInt32AsInt(at: 0x40) ?? 0
         let firstDIFAT = r.readUInt32LE(at: 0x44)
-        let numDIFAT = Int(r.readUInt32LE(at: 0x48))
+        let numDIFAT = r.readSafeUInt32AsInt(at: 0x48) ?? 0
 
-        func secOffset(_ s: UInt32) -> Int { (Int(s) + 1) * secSize }
+        func secOffset(_ s: UInt32) -> Int {
+            let off64 = (Int64(s) + 1) * Int64(secSize)
+            return off64 <= Int64(Int.max) ? Int(off64) : fileData.count
+        }
 
         var fatSectors: [UInt32] = []
         for i in 0..<109 {
@@ -407,7 +410,7 @@ public enum CFBContainer {
                 child: dirReader.readInt32LE(at: off + 76),
                 clsid: dirReader.slice(at: off + 80, length: 16),
                 start: dirReader.readUInt32LE(at: off + 116),
-                size: Int(dirReader.readUInt32LE(at: off + 120))
+                size: dirReader.readSafeUInt32AsInt(at: off + 120) ?? 0
             ))
         }
 

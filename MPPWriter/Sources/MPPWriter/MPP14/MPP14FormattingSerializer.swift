@@ -582,17 +582,16 @@ internal extension MPP14Serializer {
         guard varMeta.count >= 24 else { return [] }
         let vmR = BinaryReader(varMeta)
         let v2R = BinaryReader(var2Data)
-        let count = Int(vmR.readUInt32LE(at: 8))
+        let count = min(vmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (varMeta.count - 24) / 12))
         var out: [VarEntry] = []
         out.reserveCapacity(count)
         for i in 0..<count {
             let p = 24 + i * 12
             guard p + 12 <= varMeta.count else { break }
             let uid = vmR.readInt32LE(at: p)
-            let off = Int(vmR.readUInt32LE(at: p + 4))
+            guard let off = vmR.readSafeUInt32AsInt(at: p + 4) else { continue }
             let fid = vmR.readUInt16LE(at: p + 8)
-            guard off + 4 <= var2Data.count else { continue }
-            let len = Int(v2R.readUInt32LE(at: off))
+            guard off + 4 <= var2Data.count, let len = v2R.readSafeUInt32AsInt(at: off) else { continue }
             guard len >= 0 && off + 4 + len <= var2Data.count else { continue }
             out.append(VarEntry(uid: uid, fieldID: fid, data: v2R.slice(at: off + 4, length: len)))
         }
@@ -649,7 +648,7 @@ internal extension MPP14Serializer {
             if cvFmData.count >= 16 {
                 let fmR = BinaryReader(cvFmData)
                 let fdR = BinaryReader(cvFdData)
-                let rowCount = Int(fmR.readUInt32LE(at: 8))
+                let rowCount = min(fmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (cvFmData.count - 16) / 8))
                 let fmStride = rowCount > 0 ? max(10, (cvFmData.count - 16) / rowCount) : 10
 
                 var viewRows: [ViewRowRecord] = []
@@ -658,8 +657,7 @@ internal extension MPP14Serializer {
                     let fmOff = 16 + i * fmStride
                     guard fmOff + fmStride <= cvFmData.count else { break }
                     let fmItem = fmR.slice(at: fmOff, length: fmStride)
-                    let fdOff = Int(BinaryReader(fmItem).readUInt32LE(at: 4))
-                    guard fdOff + 138 <= cvFdData.count else { continue }
+                    guard let fdOff = BinaryReader(fmItem).readSafeUInt32AsInt(at: 4), fdOff + 138 <= cvFdData.count else { continue }
                     let fdItem = fdR.slice(at: fdOff, length: 138)
                     let itemR = BinaryReader(fdItem)
                     viewRows.append(ViewRowRecord(
@@ -1108,13 +1106,12 @@ internal extension MPP14Serializer {
                 if fmData.count >= 16 {
                     let fmR = BinaryReader(fmData)
                     let fdR = BinaryReader(fdData)
-                    let cnt = Int(fmR.readUInt32LE(at: 8))
+                    let cnt = min(fmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (fmData.count - 16) / 8))
                     let stride = cnt > 0 ? max(10, (fmData.count - 16) / cnt) : 10
                     for i in 0..<cnt {
                         let fmOff = 16 + i * stride
                         guard fmOff + 8 <= fmData.count else { break }
-                        let fdOff = Int(fmR.readUInt32LE(at: fmOff + 4))
-                        guard fdOff + 110 <= fdData.count else { continue }
+                        guard let fdOff = fmR.readSafeUInt32AsInt(at: fmOff + 4), fdOff + 110 <= fdData.count else { continue }
                         let nm = fdR.readUTF16LEZ(at: fdOff + 4, maxBytes: 100)
                             .mppReplacing("&", with: "")
                             .lowercased()

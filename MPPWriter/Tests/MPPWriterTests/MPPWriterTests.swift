@@ -1452,4 +1452,42 @@ final class MPPWriterTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - 17. Props14 16-bit Header Count & 32-bit WebAssembly Safety
+
+    func testPropsMapReads16BitItemCountIgnoringHighHeaderFlags() throws {
+        // Real MS Project CV_iew view Props blobs place non-zero flags (e.g. 0xB101) in header bytes 14..15.
+        // Reading bytes 12..15 as UInt32 yields 0xB1010002 (2.97 billion), which traps on 32-bit wasm32.
+        var w = BinaryWriter(capacity: 64)
+        w.appendUInt32LE(36)            // 0..3: payload+12 size
+        w.appendUInt16LE(0)             // 4..5
+        w.appendUInt16LE(0)             // 6..7
+        w.appendUInt16LE(0)             // 8..9
+        w.appendUInt16LE(1)             // 10..11
+        w.appendUInt16LE(2)             // 12..13: actual itemCount = 2
+        w.appendUInt16LE(0xB101)        // 14..15: high 16-bit view flags (sets bit 31!)
+        // Item 1: key 0x2240000C, 4 bytes
+        w.appendUInt32LE(4)
+        w.appendUInt32LE(0x2240_000C)
+        w.appendUInt32LE(1)
+        w.appendUInt32LE(0x1122_3344)
+        // Item 2: key 0x2240000D, 2 bytes
+        w.appendUInt32LE(2)
+        w.appendUInt32LE(0x2240_000D)
+        w.appendUInt32LE(1)
+        w.appendUInt16LE(0x5566)
+
+        let map = MPP14Reader.parsePropsMap(w.data)
+        XCTAssertEqual(map.count, 2)
+        XCTAssertEqual(map[0x2240_000C]?.count, 4)
+        XCTAssertEqual(map[0x2240_000D]?.count, 2)
+
+        // Verify 32-bit safe UInt32/Double helpers never trap on sentinel or non-finite values
+        let sentinel = BinaryReader(Data([0xFF, 0xFF, 0xFF, 0xFF]))
+        XCTAssertNil(sentinel.readSafeUInt32AsInt(at: 0))
+        XCTAssertEqual(BinaryReader.clampDoubleToInt32(.nan), 0)
+        XCTAssertEqual(BinaryReader.clampDoubleToInt32(.infinity), 0)
+        XCTAssertEqual(BinaryReader.clampDoubleToInt32(1e20), Int32.max)
+        XCTAssertEqual(BinaryReader.clampDoubleToInt32(-1e20), Int32.min)
+    }
 }

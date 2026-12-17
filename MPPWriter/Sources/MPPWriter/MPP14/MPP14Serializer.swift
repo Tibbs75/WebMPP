@@ -493,7 +493,7 @@ internal enum MPP14Serializer {
             rowTaskVars.append(VarEntry(uid: nt.uid, fieldID: 1, data: f64Data((bl0?.workMinutes ?? 0) * 1000.0)))
             rowTaskVars.append(VarEntry(uid: nt.uid, fieldID: 6, data: f64Data((bl0?.cost ?? 0) * 100.0)))
             rowTaskVars.append(VarEntry(uid: nt.uid, fieldID: 14, data: BinaryWriter.encodeUTF16LEZ(t.name ?? "")))
-            let bl0DurTenths = Int32(clamping: Int(((bl0?.durationMinutes ?? 0) * 10.0).rounded()))
+            let bl0DurTenths = BinaryReader.clampDoubleToInt32((bl0?.durationMinutes ?? 0) * 10.0)
             rowTaskVars.append(VarEntry(uid: nt.uid, fieldID: 27, data: i32Data(bl0DurTenths)))
             rowTaskVars.append(VarEntry(uid: nt.uid, fieldID: 43, data: encodeTimestamp(bl0?.start)))
             rowTaskVars.append(VarEntry(uid: nt.uid, fieldID: 44, data: encodeTimestamp(bl0?.finish)))
@@ -615,15 +615,15 @@ internal enum MPP14Serializer {
             fd.writeInt16LE(t.outlineLevel, at: 40)
 
             let durMinutes = t.durationMinutes ?? 0
-            let durTenths = Int32(clamping: Int((durMinutes * 10.0).rounded()))
+            let durTenths = BinaryReader.clampDoubleToInt32(durMinutes * 10.0)
             let pctRatio = Double(min(100, t.percentComplete)) / 100.0
             let actDurMinutes = (t.percentComplete >= 100) ? durMinutes : (t.actualDurationMinutes ?? (durMinutes * pctRatio))
-            let actDurTenths = Int32(clamping: Int((actDurMinutes * 10.0).rounded()))
+            let actDurTenths = BinaryReader.clampDoubleToInt32(actDurMinutes * 10.0)
             let remDurTenths: Int32
             if t.percentComplete >= 100 {
                 remDurTenths = 0
             } else if let remMin = t.remainingDurationMinutes {
-                remDurTenths = Int32(clamping: Int((remMin * 10.0).rounded()))
+                remDurTenths = BinaryReader.clampDoubleToInt32(remMin * 10.0)
             } else {
                 remDurTenths = max(0, durTenths - actDurTenths)
             }
@@ -2063,7 +2063,7 @@ internal enum MPP14Serializer {
                 out.append(VarEntry(uid: taskUID, fieldID: k.estFin, data: ts))
             }
             if let durMin = bl.durationMinutes {
-                let db = i32Data(Int32(clamping: Int((durMin * 10.0).rounded())))
+                let db = i32Data(BinaryReader.clampDoubleToInt32(durMin * 10.0))
                 let ub = u16Data(defaultUnits.rawValue & 0x1F)
                 out.append(VarEntry(uid: taskUID, fieldID: k.estDur, data: db))
                 out.append(VarEntry(uid: taskUID, fieldID: k.units, data: ub))
@@ -2119,7 +2119,7 @@ internal enum MPP14Serializer {
                 }
             } else if (103...105).contains(fIdx) || (275...281).contains(fIdx) || (639...648).contains(fIdx) {
                 if let dm = ISODurationParser.parseMinutes(ea.value) {
-                    out.append(VarEntry(uid: taskUID, fieldID: fid, data: i32Data(Int32(clamping: Int((dm * 10.0).rounded())))))
+                    out.append(VarEntry(uid: taskUID, fieldID: fid, data: i32Data(BinaryReader.clampDoubleToInt32(dm * 10.0))))
                     if (103...105).contains(fIdx) {
                         out.append(VarEntry(uid: taskUID, fieldID: UInt16(fIdx + 6), data: u16Data(ea.durationFormat.rawValue)))
                     } else if (639...648).contains(fIdx) {
@@ -2152,7 +2152,7 @@ internal enum MPP14Serializer {
                 }
             } else if (117...119).contains(fIdx) || (183...189).contains(fIdx) {
                 if let dm = ISODurationParser.parseMinutes(ea.value) {
-                    out.append(VarEntry(uid: resourceUID, fieldID: fid, data: i32Data(Int32(clamping: Int((dm * 10.0).rounded())))))
+                    out.append(VarEntry(uid: resourceUID, fieldID: fid, data: i32Data(BinaryReader.clampDoubleToInt32(dm * 10.0))))
                     let unitField = (117...119).contains(fIdx) ? UInt16(fIdx + 3) : UInt16(fIdx + 62)
                     out.append(VarEntry(uid: resourceUID, fieldID: unitField, data: u16Data(ea.durationFormat.rawValue)))
                 }
@@ -2182,7 +2182,7 @@ internal enum MPP14Serializer {
                 }
             } else if (113...115).contains(fIdx) || (176...182).contains(fIdx) {
                 if let dm = ISODurationParser.parseMinutes(ea.value) {
-                    out.append(VarEntry(uid: assignmentUID, fieldID: fid, data: i32Data(Int32(clamping: Int((dm * 10.0).rounded())))))
+                    out.append(VarEntry(uid: assignmentUID, fieldID: fid, data: i32Data(BinaryReader.clampDoubleToInt32(dm * 10.0))))
                 }
             }
         }
@@ -2443,7 +2443,7 @@ internal enum MPP14Serializer {
             w.writeUInt32LE(0x0000_002C, at: 4)
             w.writeDoubleLE(flatBaseRate, at: 8)
             w.writeDoubleLE(aRemWork * 1000.0, at: 16)             // total remaining work (1000ths/min)
-            w.writeInt32LE(Int32(clamping: Int((flatElapMin * 80.0).rounded())), at: 24)
+            w.writeInt32LE(BinaryReader.clampDoubleToInt32(flatElapMin * 80.0), at: 24)
             w.writeUInt16LE(0, at: 28)                             // WorkContour.FLAT = 0
             w.writeUInt32LE(1, at: 32)
             return (w.data, false)
@@ -2463,7 +2463,7 @@ internal enum MPP14Serializer {
 
         // 28-byte summary block at offset 16..43
         w.writeDoubleLE(totalWorkMin * 1000.0, at: 16)
-        w.writeInt32LE(Int32(clamping: Int((totalElapMin * 80.0).rounded())), at: 24)
+        w.writeInt32LE(BinaryReader.clampDoubleToInt32(totalElapMin * 80.0), at: 24)
 
         // N x 28-byte cumulative blocks starting at offset 44
         var cumWorkMin = 0.0
@@ -2478,7 +2478,7 @@ internal enum MPP14Serializer {
             if blk.workMinutes <= 0.001 {
                 w.writeUInt32LE(1, at: off + 16) // split-gap marker
             }
-            w.writeInt32LE(Int32(clamping: Int((cumElapMin * 80.0).rounded())), at: off + 24)
+            w.writeInt32LE(BinaryReader.clampDoubleToInt32(cumElapMin * 80.0), at: off + 24)
         }
 
         // 24-byte trailer
@@ -2538,7 +2538,7 @@ internal enum MPP14Serializer {
 
         // 20-byte summary block at offset 16..35
         w.writeDoubleLE(totalWorkMin * 1000.0, at: 16)
-        w.writeInt32LE(Int32(clamping: Int((totalElapMin * 80.0).rounded())), at: 24)
+        w.writeInt32LE(BinaryReader.clampDoubleToInt32(totalElapMin * 80.0), at: 24)
 
         // N x 20-byte cumulative blocks starting at offset 36
         var cumWorkMin = 0.0
@@ -2550,7 +2550,7 @@ internal enum MPP14Serializer {
             let workPerHour10000 = blk.rateRatio * 10000.0
             w.writeDoubleLE(cumWorkMin * 1000.0, at: off)
             w.writeDoubleLE(workPerHour10000, at: off + 8)
-            w.writeInt32LE(Int32(clamping: Int((cumElapMin * 80.0).rounded())), at: off + 16)
+            w.writeInt32LE(BinaryReader.clampDoubleToInt32(cumElapMin * 80.0), at: off + 16)
         }
         return w.data
     }
@@ -2746,11 +2746,11 @@ internal enum MPP14Serializer {
         let r = BinaryReader(data)
         let itemCount = Int(r.readUInt16LE(at: 12))
         var entries: [PropsEntry] = []
-        entries.reserveCapacity(itemCount)
+        entries.reserveCapacity(min(itemCount, max(0, (data.count - 16) / 12)))
         var pos = 16
         for _ in 0..<itemCount {
             guard pos + 12 <= data.count else { break }
-            let len = Int(r.readUInt32LE(at: pos))
+            guard let len = r.readSafeUInt32AsInt(at: pos) else { break }
             let fullKey = r.readInt32LE(at: pos + 4)
             let flag = r.readUInt32LE(at: pos + 8)
             pos += 12
@@ -2869,7 +2869,7 @@ internal enum MPP14Serializer {
         // Index fields 49 & 50 from VarMeta / Var2Data
         let vmR = BinaryReader(vm)
         let vdR = BinaryReader(vd)
-        let varCount = Int(vmR.readUInt32LE(at: 8))
+        let varCount = min(vmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (vm.count - 24) / 12))
         var f49Map: [Int32: Data] = [:]
         var f50Map: [Int32: Data] = [:]
         for i in 0..<varCount {
@@ -2878,10 +2878,8 @@ internal enum MPP14Serializer {
             let fid = vmR.readUInt16LE(at: p + 8)
             guard fid == 49 || fid == 50 else { continue }
             let uid = vmR.readInt32LE(at: p)
-            let off = Int(vmR.readUInt32LE(at: p + 4))
-            guard off + 4 <= vd.count else { continue }
-            let len = Int(vdR.readUInt32LE(at: off))
-            guard len > 0 && off + 4 + len <= vd.count else { continue }
+            guard let off = vmR.readSafeUInt32AsInt(at: p + 4), off + 4 <= vd.count else { continue }
+            guard let len = vdR.readSafeUInt32AsInt(at: off), len > 0 && off + 4 + len <= vd.count else { continue }
             let slice = vdR.slice(at: off + 4, length: len)
             if fid == 49 { f49Map[uid] = slice } else { f50Map[uid] = slice }
         }
@@ -2899,7 +2897,7 @@ internal enum MPP14Serializer {
 
         let fmR = BinaryReader(fm)
         let fdR = BinaryReader(fd)
-        let rowCount = Int(fmR.readUInt32LE(at: 8))
+        let rowCount = min(fmR.readSafeUInt32AsInt(at: 8) ?? 0, max(0, (fm.count - 16) / 8))
         guard rowCount > 0 else { return [:] }
         let stride = max(10, (fm.count - 16) / rowCount)
 
@@ -2914,8 +2912,7 @@ internal enum MPP14Serializer {
         for i in 0..<rowCount {
             let fmo = 16 + i * stride
             guard fmo + 8 <= fm.count else { break }
-            let fdo = Int(fmR.readUInt32LE(at: fmo + 4))
-            guard fdo + maxOff <= fd.count else { continue }
+            guard let fdo = fmR.readSafeUInt32AsInt(at: fmo + 4), fdo + maxOff <= fd.count else { continue }
             let uid = fdR.readInt32LE(at: fdo + uidOff)
             let taskUID = fdR.readInt32LE(at: fdo + taskOff)
             let resUID = fdR.readInt32LE(at: fdo + resOff)
