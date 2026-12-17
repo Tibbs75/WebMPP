@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// An opaque 24-bit sRGB colour used for native Microsoft Project fonts, cell fills, Gantt bars, and Timeline items.
 ///
@@ -36,8 +40,8 @@ public struct MPPColor: Sendable, Hashable, Codable {
     /// Parses `#RGB`, `#RRGGBB`, or `#RRGGBBAA` (with or without leading `#`).
     /// 8-digit `#RRGGBBAA` values are alpha pre-blended over `background` (default white).
     public init?(hex: String, blendedOver background: MPPColor = .white) {
-        let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "#", with: "")
+        let cleaned = hex.mppTrimmed
+            .mppReplacing("#", with: "")
         let chars = Array(cleaned)
         switch chars.count {
         case 3:
@@ -134,7 +138,7 @@ public struct MPPColor: Sendable, Hashable, Codable {
 /// Normalizes macOS system font family names to clean cross-platform Windows / Microsoft Office equivalents.
 public enum MPPFontNormalizer: Sendable {
     public static func normalize(_ fontName: String, enabled: Bool = true) -> String {
-        let trimmed = fontName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = fontName.mppTrimmed
         guard !trimmed.isEmpty else { return "Calibri" }
         guard enabled else { return trimmed }
         switch trimmed.lowercased() {
@@ -773,7 +777,7 @@ public struct MPPFormatting: Sendable, Hashable, Codable {
         do {
             return try JSONDecoder().decode(MPPFormatting.self, from: data)
         } catch {
-            throw MPPWriterError.invalidFormattingJSON(error.localizedDescription)
+            throw MPPWriterError.invalidFormattingJSON(String(describing: error))
         }
     }
 

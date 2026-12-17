@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Little-endian binary buffer writer for MS-CFB, MS-OLEPS, and MPP14 binary structures.
 internal struct BinaryWriter: Sendable {
@@ -211,6 +215,95 @@ public struct BinaryReader: Sendable {
             units.append(u)
             pos += 2
         }
-        return String(utf16CodeUnits: units, count: units.count)
+        return String(decoding: units, as: UTF16.self)
+    }
+
+    /// Decodes a raw UTF-16LE byte slice (without relying on Darwin/ICU `String.Encoding`).
+    internal static func decodeUTF16LE(_ data: Data) -> String {
+        let count = data.count / 2
+        guard count > 0 else { return "" }
+        var units: [UInt16] = []
+        units.reserveCapacity(count)
+        let base = data.startIndex
+        for i in 0..<count {
+            let off = base + i * 2
+            units.append(UInt16(data[off]) | (UInt16(data[off + 1]) << 8))
+        }
+        return String(decoding: units, as: UTF16.self)
+    }
+
+    /// Strictly validates and decodes UTF-8 bytes, returning `nil` if any byte sequence is invalid UTF-8.
+    internal static func decodeUTF8Strict(_ data: Data) -> String? {
+        var decoder = UTF8()
+        var iter = data.makeIterator()
+        var scalars: [UnicodeScalar] = []
+        scalars.reserveCapacity(data.count)
+        while true {
+            switch decoder.decode(&iter) {
+            case .scalarValue(let scalar):
+                scalars.append(scalar)
+            case .emptyInput:
+                var result = String()
+                result.unicodeScalars.reserveCapacity(scalars.count)
+                result.unicodeScalars.append(contentsOf: scalars)
+                return result
+            case .error:
+                return nil
+            }
+        }
+    }
+}
+
+internal extension String {
+    /// Trims leading and trailing whitespace and newline characters without requiring `CharacterSet`.
+    var mppTrimmed: String {
+        guard !isEmpty else { return self }
+        var start = startIndex
+        while start < endIndex && (self[start].isWhitespace || self[start].isNewline) {
+            start = index(after: start)
+        }
+        guard start < endIndex else { return "" }
+        var end = index(before: endIndex)
+        while end > start && (self[end].isWhitespace || self[end].isNewline) {
+            end = index(before: end)
+        }
+        return String(self[start...end])
+    }
+
+    /// Replaces all literal occurrences of `target` with `replacement` without requiring `NSString`.
+    func mppReplacing(_ target: String, with replacement: String) -> String {
+        guard !target.isEmpty, !isEmpty else { return self }
+        let sBytes = Array(self.utf8)
+        let tBytes = Array(target.utf8)
+        guard tBytes.count <= sBytes.count else { return self }
+        let rBytes = Array(replacement.utf8)
+        var out: [UInt8] = []
+        out.reserveCapacity(sBytes.count)
+        var i = 0
+        let lastStart = sBytes.count - tBytes.count
+        var changed = false
+        while i <= lastStart {
+            var matched = true
+            for j in 0..<tBytes.count {
+                if sBytes[i + j] != tBytes[j] {
+                    matched = false
+                    break
+                }
+            }
+            if matched {
+                out.append(contentsOf: rBytes)
+                i += tBytes.count
+                changed = true
+            } else {
+                out.append(sBytes[i])
+                i += 1
+            }
+        }
+        guard changed else { return self }
+        while i < sBytes.count {
+            out.append(sBytes[i])
+            i += 1
+        }
+        return String(decoding: out, as: UTF8.self)
     }
 }

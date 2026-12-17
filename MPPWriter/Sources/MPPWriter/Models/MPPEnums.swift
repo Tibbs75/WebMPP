@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 // MARK: - Wall-Clock Date & Time Types (Timezone-Immune)
 
@@ -35,7 +39,7 @@ public struct MPPLocalDateTime: Sendable, Hashable, Comparable, Codable, CustomS
 
     /// Parses an ISO-8601 / MSPDI timestamp string such as `"2026-06-01T08:00:00"` or `"2026-06-01"`.
     public static func parse(_ string: String) -> MPPLocalDateTime? {
-        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = string.mppTrimmed
         guard trimmed.count >= 10 else { return nil }
         let chars = Array(trimmed.utf8)
         guard chars.count >= 10,
@@ -149,7 +153,7 @@ public struct MPPTimeOfDay: Sendable, Hashable, Codable {
     }
 
     public static func parse(_ string: String) -> MPPTimeOfDay? {
-        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = string.mppTrimmed
         // Supports "08:00:00", "24:00:00", or full ISO "2026-01-01T08:00:00"
         let timePart: Substring
         if let tIdx = trimmed.firstIndex(of: "T") ?? trimmed.firstIndex(of: "t") {

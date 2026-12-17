@@ -1,9 +1,13 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Parses XSD / ISO-8601 duration strings (e.g. `"PT40H0M0S"`, `"P5D"`, `"-PT8H30M"`) into total minutes.
 public enum ISODurationParser {
     public static func parseMinutes(_ raw: String) -> Double? {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = raw.mppTrimmed
         guard !trimmed.isEmpty else { return nil }
 
         var idx = trimmed.startIndex
@@ -40,7 +44,7 @@ public enum ISODurationParser {
             guard numStart < idx, idx < trimmed.endIndex else {
                 return nil
             }
-            let numStr = String(trimmed[numStart..<idx]).replacingOccurrences(of: ",", with: ".")
+            let numStr = String(trimmed[numStart..<idx]).mppReplacing(",", with: ".")
             guard let val = Double(numStr) else {
                 return nil
             }

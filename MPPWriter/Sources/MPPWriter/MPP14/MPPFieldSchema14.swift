@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Self-describing MPP14 FieldMap14 protocol schema descriptors.
 internal enum MPPFieldSchema14 {

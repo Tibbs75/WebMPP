@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Streaming parser for standard Microsoft Project MSPDI XML (`http://schemas.microsoft.com/project`).
 public enum MSPDIParser {
@@ -33,16 +37,15 @@ public enum MSPDIParser {
     }
 
     public static func parse(string: String) throws -> MPPProject {
-        guard let data = string.data(using: .utf8) else {
-            throw MPPWriterError.invalidXML("Unable to UTF-8 encode XML string")
-        }
-        return try parse(data: data)
+        return try parse(data: Data(string.utf8))
     }
 
+    #if !os(WASI)
     public static func parse(url: URL) throws -> MPPProject {
         let data = try Data(contentsOf: url)
         return try parse(data: data)
     }
+    #endif
 }
 
 // MARK: - Internal Streaming XML Delegate
@@ -97,7 +100,7 @@ private final class MSPDIXMLDelegate {
     }
 
     private static func parseDouble(_ s: String) -> Double? {
-        let normalized = s.replacingOccurrences(of: ",", with: ".")
+        let normalized = s.mppReplacing(",", with: ".")
         return Double(normalized)
     }
 
@@ -163,7 +166,7 @@ private final class MSPDIXMLDelegate {
         let local = Self.stripPrefix(elementName)
         let depth = elementStack.count
         let parent = depth >= 2 ? elementStack[depth - 2] : ""
-        let val = textBuffer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let val = textBuffer.mppTrimmed
 
         if depth == 2 && parent == "Project" {
             handleProjectProperty(local, val)

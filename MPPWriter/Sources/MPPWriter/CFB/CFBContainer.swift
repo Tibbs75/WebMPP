@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Represents a Storage or Stream node in a Microsoft `[MS-CFB]` Compound File Binary tree.
 public struct CFBNode: Sendable {

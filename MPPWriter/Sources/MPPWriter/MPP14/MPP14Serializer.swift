@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Serializes an `MPPProject` into a Project 2010–2024+ (`ApplicationVersion = 14`) `.mpp` Compound File Binary container.
 internal enum MPP14Serializer {
@@ -2103,11 +2107,11 @@ internal enum MPP14Serializer {
             if taskTextIDs.contains(fIdx) || (317...336).contains(fIdx) || (799...838).contains(fIdx) {
                 out.append(VarEntry(uid: taskUID, fieldID: fid, data: BinaryWriter.encodeUTF16LEZ(ea.value)))
             } else if (87...91).contains(fIdx) || (302...316).contains(fIdx) || (699...738).contains(fIdx) {
-                let v = Double(ea.value.replacingOccurrences(of: ",", with: ".")) ?? 0
+                let v = Double(ea.value.mppReplacing(",", with: ".")) ?? 0
                 out.append(VarEntry(uid: taskUID, fieldID: fid, data: f64Data(v)))
             } else if (106...108).contains(fIdx) || (258...264).contains(fIdx) || (599...608).contains(fIdx) {
                 // MSPDI custom Cost1..10 & EnterpriseCost1..10 <Value> is already stored in cents (100x)
-                let v = Double(ea.value.replacingOccurrences(of: ",", with: ".")) ?? 0
+                let v = Double(ea.value.mppReplacing(",", with: ".")) ?? 0
                 out.append(VarEntry(uid: taskUID, fieldID: fid, data: f64Data(v)))
             } else if taskStartFinish1To5IDs.contains(fIdx) || (265...274).contains(fIdx) || (282...291).contains(fIdx) || (609...638).contains(fIdx) {
                 if let dt = MPPLocalDateTime.parse(ea.value) {
@@ -2137,10 +2141,10 @@ internal enum MPP14Serializer {
             if fIdx == 8 || fIdx == 9 || (30...32).contains(fIdx) || (97...101).contains(fIdx) || (225...244).contains(fIdx) {
                 out.append(VarEntry(uid: resourceUID, fieldID: fid, data: BinaryWriter.encodeUTF16LEZ(ea.value)))
             } else if (112...116).contains(fIdx) || (205...219).contains(fIdx) {
-                let v = Double(ea.value.replacingOccurrences(of: ",", with: ".")) ?? 0
+                let v = Double(ea.value.mppReplacing(",", with: ".")) ?? 0
                 out.append(VarEntry(uid: resourceUID, fieldID: fid, data: f64Data(v)))
             } else if (123...125).contains(fIdx) || (166...172).contains(fIdx) {
-                let v = Double(ea.value.replacingOccurrences(of: ",", with: ".")) ?? 0
+                let v = Double(ea.value.mppReplacing(",", with: ".")) ?? 0
                 out.append(VarEntry(uid: resourceUID, fieldID: fid, data: f64Data(v)))
             } else if (102...111).contains(fIdx) || (173...182).contains(fIdx) || (190...194).contains(fIdx) || (220...224).contains(fIdx) {
                 if let dt = MPPLocalDateTime.parse(ea.value) {
@@ -2167,10 +2171,10 @@ internal enum MPP14Serializer {
             if (88...97).contains(fIdx) || (218...237).contains(fIdx) {
                 out.append(VarEntry(uid: assignmentUID, fieldID: fid, data: BinaryWriter.encodeUTF16LEZ(ea.value)))
             } else if (108...112).contains(fIdx) || (198...212).contains(fIdx) {
-                let v = Double(ea.value.replacingOccurrences(of: ",", with: ".")) ?? 0
+                let v = Double(ea.value.mppReplacing(",", with: ".")) ?? 0
                 out.append(VarEntry(uid: assignmentUID, fieldID: fid, data: f64Data(v)))
             } else if (119...121).contains(fIdx) || (159...165).contains(fIdx) {
-                let v = Double(ea.value.replacingOccurrences(of: ",", with: ".")) ?? 0
+                let v = Double(ea.value.mppReplacing(",", with: ".")) ?? 0
                 out.append(VarEntry(uid: assignmentUID, fieldID: fid, data: f64Data(v)))
             } else if (98...107).contains(fIdx) || (166...175).contains(fIdx) || (183...187).contains(fIdx) || (213...217).contains(fIdx) {
                 if let dt = MPPLocalDateTime.parse(ea.value) {

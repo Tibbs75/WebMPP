@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 internal extension MPP14Serializer {
     // MARK: - FontBase Registry (214/Props 0x03400000, 8,710 bytes)
@@ -415,10 +419,10 @@ internal extension MPP14Serializer {
 
     private static func xmlEscape(_ raw: String) -> String {
         raw
-            .replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
-            .replacingOccurrences(of: "\"", with: "&quot;")
+            .mppReplacing("&", with: "&amp;")
+            .mppReplacing("<", with: "&lt;")
+            .mppReplacing(">", with: "&gt;")
+            .mppReplacing("\"", with: "&quot;")
     }
 
     private static func hexPadded(_ value: UInt64, width: Int) -> String {
@@ -536,8 +540,8 @@ internal extension MPP14Serializer {
         for b in 1...maxBarID {
             let idx = b - 1
             let lbl = idx < tl.barLabels.count ? tl.barLabels[idx] : ""
-            let sd = idx < tl.barStartDates.count ? tl.barStartDates[idx].replacingOccurrences(of: "-", with: "/") : ""
-            let fd = idx < tl.barFinishDates.count ? tl.barFinishDates[idx].replacingOccurrences(of: "-", with: "/") : ""
+            let sd = idx < tl.barStartDates.count ? tl.barStartDates[idx].mppReplacing("-", with: "/") : ""
+            let fd = idx < tl.barFinishDates.count ? tl.barFinishDates[idx].mppReplacing("-", with: "/") : ""
             var attrs = "id=\"\(b)\""
             if !sd.isEmpty && !fd.isEmpty {
                 attrs += " useCustomDates=\"1\" startDate=\"\(xmlEscape(sd))\" finishDate=\"\(xmlEscape(fd))\""
@@ -1112,7 +1116,7 @@ internal extension MPP14Serializer {
                         let fdOff = Int(fmR.readUInt32LE(at: fmOff + 4))
                         guard fdOff + 110 <= fdData.count else { continue }
                         let nm = fdR.readUTF16LEZ(at: fdOff + 4, maxBytes: 100)
-                            .replacingOccurrences(of: "&", with: "")
+                            .mppReplacing("&", with: "")
                             .lowercased()
                         if nm == "entry" {
                             entryUID = fdR.readInt32LE(at: fdOff)

@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Pure-Swift streaming SAX XML parser with zero `FoundationXML` / `libxml2` dependency.
 ///

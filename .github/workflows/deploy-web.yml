@@ -50,9 +50,13 @@ jobs:
 
       - name: Build xml2mpp.wasm (wasm32-unknown-wasip1 Release)
         run: |
-          SDK_ID=$(swift sdk list | grep -i "wasm" | head -n 1 | tr -d '[:space:]')
+          SDK_ID=$(swift sdk list | grep -i "wasm" | grep -vi "embedded" | head -n 1 | tr -d '[:space:]')
           echo "Building with Swift SDK: $SDK_ID"
-          swift build -c release --package-path MPPWriter --swift-sdk "$SDK_ID" --product xml2mpp
+          if ! swift build -c release --package-path MPPWriter --swift-sdk "$SDK_ID" --product xml2mpp 2>&1 | tee /tmp/wasm-build.log; then
+            ERR_SUMMARY=$(grep -E "error:|undefined symbol" /tmp/wasm-build.log | head -n 20 | tr '\n' ' ')
+            echo "::error::Swift WASM build failed (SDK=$SDK_ID): ${ERR_SUMMARY:-$(tail -n 15 /tmp/wasm-build.log | tr '\n' ' ')}"
+            exit 1
+          fi
           BIN_DIR=$(swift build -c release --package-path MPPWriter --swift-sdk "$SDK_ID" --show-bin-path)
           WASM_SRC="$BIN_DIR/xml2mpp.wasm"
           if [ ! -f "$WASM_SRC" ]; then

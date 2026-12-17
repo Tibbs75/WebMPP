@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 #if canImport(WASILibc)
 import WASILibc
 #elseif canImport(ucrt)
@@ -15,12 +19,58 @@ private func writeStderr(_ message: String) {
     fflush(stderr)
 }
 
+private func readFileBytes(atPath path: String) throws -> Data {
+    guard let fp = fopen(path, "rb") else {
+        throw MPPWriterError.ioError("Unable to open file for reading: \(path)")
+    }
+    defer { fclose(fp) }
+    var out = Data()
+    var buf = [UInt8](repeating: 0, count: 65536)
+    while true {
+        let n = fread(&buf, 1, buf.count, fp)
+        if n > 0 {
+            out.append(contentsOf: buf[0..<n])
+        }
+        if n < buf.count {
+            if ferror(fp) != 0 {
+                throw MPPWriterError.ioError("Read error while reading \(path)")
+            }
+            break
+        }
+    }
+    return out
+}
+
+private func writeFileBytes(_ data: Data, toPath path: String) throws {
+    guard let fp = fopen(path, "wb") else {
+        throw MPPWriterError.ioError("Unable to open file for writing: \(path)")
+    }
+    defer { fclose(fp) }
+    if !data.isEmpty {
+        let written: Int = data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return 0 }
+            return fwrite(base, 1, data.count, fp)
+        }
+        if written != data.count {
+            throw MPPWriterError.ioError("Short write while writing \(path)")
+        }
+    }
+}
+
+private func formatError(_ error: Error) -> String {
+    if let err = error as? MPPWriterError, let desc = err.errorDescription {
+        return desc
+    }
+    return String(describing: error)
+}
+
 private func printUsage() {
     let usage = """
     xml2mpp — Standalone Microsoft Project XML (MSPDI) to native binary .mpp converter
 
     USAGE:
       xml2mpp <input.xml> <output.mpp> [--template <template.mpp>] [--styles <formatting.json>] [--deterministic]
+      xml2mpp --read <input.mpp> <output.xml>
 
     OPTIONS:
       -t, --template <path>   Preserve custom views, tables, bar styles, and macros from an existing .mpp (MPP14) file
@@ -40,12 +90,12 @@ private func runCLI() -> Int32 {
 
     if args.first == "--read", args.count == 3 {
         do {
-            let mppData = try Data(contentsOf: URL(fileURLWithPath: args[1]))
+            let mppData = try readFileBytes(atPath: args[1])
             let xml = try MPPWriter.readToMSPDIXML(mppData: mppData)
-            try Data(xml.utf8).write(to: URL(fileURLWithPath: args[2]))
+            try writeFileBytes(Data(xml.utf8), toPath: args[2])
             return 0
         } catch {
-            writeStderr("Error: \(error.localizedDescription)\n")
+            writeStderr("Error: \(formatError(error))\n")
             return 1
         }
     }
@@ -92,33 +142,30 @@ private func runCLI() -> Int32 {
         return 1
     }
 
-    let inputURL = URL(fileURLWithPath: positional[0])
-    let outputURL = URL(fileURLWithPath: positional[1])
+    let inputPath = positional[0]
+    let outputPath = positional[1]
 
     do {
         var options = MPPOptions(deterministicGUIDs: deterministic)
         if let tPath = templatePath {
-            let tURL = URL(fileURLWithPath: tPath)
-            options.templateMPPData = try Data(contentsOf: tURL)
+            options.templateMPPData = try readFileBytes(atPath: tPath)
         }
         if let sPath = stylesPath {
-            let sURL = URL(fileURLWithPath: sPath)
-            let sData = try Data(contentsOf: sURL)
+            let sData = try readFileBytes(atPath: sPath)
             options.formatting = try MPPFormatting.decodeJSON(sData)
         }
 
-        let xmlData = try Data(contentsOf: inputURL)
+        let xmlData = try readFileBytes(atPath: inputPath)
         let project = try MSPDIParser.parse(data: xmlData)
         let mppData = try MPPWriter.write(project: project, options: options)
-        try mppData.write(to: outputURL)
+        try writeFileBytes(mppData, toPath: outputPath)
 
         let taskCount = project.tasks.filter { ($0.uid ?? 1) != 0 }.count
         let rscCount = project.resources.filter { ($0.uid ?? 1) != 0 }.count
-        print("Wrote \(mppData.count) bytes to \(outputURL.path) (\(taskCount) tasks, \(rscCount) resources, \(project.assignments.count) assignments).")
+        print("Wrote \(mppData.count) bytes to \(outputPath) (\(taskCount) tasks, \(rscCount) resources, \(project.assignments.count) assignments).")
         return 0
     } catch {
-        let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-        writeStderr("Error: \(msg)\n")
+        writeStderr("Error: \(formatError(error))\n")
         return 1
     }
 }

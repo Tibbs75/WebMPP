@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Minimal, zero-dependency RFC-1951 raw DEFLATE decompressor used to unpack embedded MPP14 `FieldMap14` protocol schemas.
 internal enum RawInflate {

@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A working-hours shift inside a calendar day or calendar exception.
 public struct MPPTimeShift: Sendable, Hashable, Codable {

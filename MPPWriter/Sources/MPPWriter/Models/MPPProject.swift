@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// A Work, Material, or Cost project resource.
 public struct MPPResource: Sendable, Hashable, Codable {

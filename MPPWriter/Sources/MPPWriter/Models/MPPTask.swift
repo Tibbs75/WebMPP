@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Predecessor dependency link attached to a successor task.
 public struct MPPPredecessorLink: Sendable, Hashable, Codable {

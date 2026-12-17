@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Serializes `[MS-OLEPS]` OLE PropertySet streams (`\u{0005}SummaryInformation` and `\u{0005}DocumentSummaryInformation`).
 internal enum OLEPropertySetWriter {

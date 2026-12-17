@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Pure-Swift native Microsoft Project `.mpp` (MPP14 / Project 2010–2024+) reader.
 ///
@@ -45,7 +49,7 @@ internal enum MPP14Reader {
         for cal in calendars where !cal.isBase && cal.resUID > 0 {
             resCalUIDByResUID[cal.resUID] = cal.uid
         }
-        let projCalUID: Int32 = calendars.first(where: { $0.isBase && $0.name.caseInsensitiveCompare(baseCalName) == .orderedSame })?.uid
+        let projCalUID: Int32 = calendars.first(where: { $0.isBase && $0.name.lowercased() == baseCalName.lowercased() })?.uid
             ?? calendars.first(where: { $0.isBase })?.uid
             ?? 1
 
@@ -878,7 +882,7 @@ internal enum MPP14Reader {
             guard len >= magic.count && off + 4 + len <= vd.count else { continue }
             let slice = vdR.slice(at: off + 4, length: len)
             if slice.prefix(magic.count) == magic {
-                tlXML = String(data: slice, encoding: .utf16LittleEndian)?.replacingOccurrences(of: "\0", with: "")
+                tlXML = BinaryReader.decodeUTF16LE(slice).mppReplacing("\0", with: "")
                 break
             }
         }
@@ -895,7 +899,7 @@ internal enum MPP14Reader {
               fm.count >= 16 else { return nil }
 
         let p214 = storage214.children.first(where: { $0.name == "Props" }).map { parsePropsMap($0.data) } ?? [:]
-        let savedViewName = readUTF16(p214[0x0340_0007])?.replacingOccurrences(of: "&", with: "") ?? ""
+        let savedViewName = readUTF16(p214[0x0340_0007])?.mppReplacing("&", with: "") ?? ""
 
         let fmR = BinaryReader(fm)
         let fdR = BinaryReader(fd)
@@ -917,10 +921,10 @@ internal enum MPP14Reader {
             let isSplit = fdR.readUInt16LE(at: fdo + 110) != 0
             let vType = fdR.readUInt16LE(at: fdo + 112)
             guard vType == 1 && !isSplit else { continue }
-            let name = fdR.readUTF16LEZ(at: fdo + 4, maxBytes: 104).replacingOccurrences(of: "&", with: "")
+            let name = fdR.readUTF16LEZ(at: fdo + 4, maxBytes: 104).mppReplacing("&", with: "")
             if fallbackUID == nil { fallbackUID = uid; fallbackName = name }
-            if ganttUID == nil && name.caseInsensitiveCompare("Gantt Chart") == .orderedSame { ganttUID = uid }
-            if !savedViewName.isEmpty && name.caseInsensitiveCompare(savedViewName) == .orderedSame {
+            if ganttUID == nil && name.lowercased() == "gantt chart" { ganttUID = uid }
+            if !savedViewName.isEmpty && name.lowercased() == savedViewName.lowercased() {
                 chosenUID = uid; chosenName = name
             }
         }
@@ -1194,8 +1198,8 @@ internal enum MPP14Reader {
 
     private static func decodeRTFNotes(_ data: Data) -> String? {
         guard !data.isEmpty else { return nil }
-        let raw = String(data: data, encoding: .utf8) ?? decodeCP1252(data)
-        let trimmed = raw.replacingOccurrences(of: "\0", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let raw = BinaryReader.decodeUTF8Strict(data) ?? decodeCP1252(data)
+        let trimmed = raw.mppReplacing("\0", with: "").mppTrimmed
         guard !trimmed.isEmpty else { return nil }
         if !trimmed.hasPrefix("{\\rtf") { return trimmed }
         // Fast pure-Swift RTF -> plain text stripper (zero AppKit dependency)
@@ -1284,7 +1288,7 @@ internal enum MPP14Reader {
                 i = trimmed.index(after: i)
             }
         }
-        let cleaned = out.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = out.mppTrimmed
         return cleaned.isEmpty ? nil : cleaned
     }
 
@@ -1332,7 +1336,7 @@ private final class TimelineXMLParser {
     private var tasks: [TaskEntry] = []
 
     static func parseToJSON(xml: String, liveUIDs: Set<Int32>, milestoneUIDs: Set<Int32>) -> String? {
-        guard let data = xml.data(using: .utf8) else { return nil }
+        let data = Data(xml.utf8)
         let p = TimelineXMLParser()
         do {
             try MiniXMLParser.parse(

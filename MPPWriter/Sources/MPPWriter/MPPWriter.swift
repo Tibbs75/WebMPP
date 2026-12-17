@@ -1,7 +1,11 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Errors thrown during MSPDI XML parsing, template `.mpp` inspection, or `.mpp` serialization.
-public enum MPPWriterError: LocalizedError, Sendable, Equatable {
+public enum MPPWriterError: Error, CustomStringConvertible, Sendable, Equatable {
     case emptyXMLInput
     case invalidXML(String)
     case missingProjectRootElement
@@ -25,7 +29,15 @@ public enum MPPWriterError: LocalizedError, Sendable, Equatable {
             return "File I/O error: \(details)"
         }
     }
+
+    public var description: String {
+        errorDescription ?? "MPPWriterError"
+    }
 }
+
+#if !canImport(FoundationEssentials)
+extension MPPWriterError: LocalizedError {}
+#endif
 
 /// Configuration options controlling `.mpp` binary generation.
 public struct MPPOptions: Sendable, Equatable {
@@ -72,36 +84,40 @@ public enum MPPWriter {
         return try MPP14Serializer.serialize(project: project, options: options)
     }
 
+    #if !os(WASI)
     /// Reads an MSPDI `.xml` file from `xmlURL` and writes a native binary `.mpp` file to `outputURL`.
     public static func convert(xmlURL: URL, to outputURL: URL, options: MPPOptions = MPPOptions()) throws {
         let xmlData: Data
         do {
             xmlData = try Data(contentsOf: xmlURL)
         } catch {
-            throw MPPWriterError.ioError("Failed to read XML from \(xmlURL.path): \(error.localizedDescription)")
+            throw MPPWriterError.ioError("Failed to read XML from \(xmlURL.path): \(error)")
         }
         let mppData = try convert(xmlData: xmlData, options: options)
         do {
             try mppData.write(to: outputURL, options: .atomic)
         } catch {
-            throw MPPWriterError.ioError("Failed to write MPP to \(outputURL.path): \(error.localizedDescription)")
+            throw MPPWriterError.ioError("Failed to write MPP to \(outputURL.path): \(error)")
         }
     }
+    #endif
 
     /// Serializes an in-memory `MPPProject` model into native binary `.mpp` `Data`.
     public static func write(project: MPPProject, options: MPPOptions = MPPOptions()) throws -> Data {
         try MPP14Serializer.serialize(project: project, options: options)
     }
 
+    #if !os(WASI)
     /// Serializes an in-memory `MPPProject` model and writes it to `outputURL`.
     public static func write(project: MPPProject, to outputURL: URL, options: MPPOptions = MPPOptions()) throws {
         let mppData = try MPP14Serializer.serialize(project: project, options: options)
         do {
             try mppData.write(to: outputURL, options: .atomic)
         } catch {
-            throw MPPWriterError.ioError("Failed to write MPP to \(outputURL.path): \(error.localizedDescription)")
+            throw MPPWriterError.ioError("Failed to write MPP to \(outputURL.path): \(error)")
         }
     }
+    #endif
 
     /// Reads a native binary `.mpp` (MPP14 / Project 2010–2024+) file directly in Swift and emits MSPDI XML
     /// (including `<!--mppweb-src:...-->` formatting, column widths, and native Timeline metadata).
