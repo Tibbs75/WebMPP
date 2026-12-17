@@ -24,6 +24,30 @@ public struct MPPLocalDateTime: Sendable, Hashable, Comparable, Codable, CustomS
         self.second = second
     }
 
+    /// Creates an `MPPLocalDateTime` from a `Date` using a fixed UTC offset in seconds (defaults to UTC).
+    public init(date: Date, utcOffsetSeconds: Int = 0) {
+        let totalSecs = Int64(date.timeIntervalSince1970.rounded(.down)) + Int64(utcOffsetSeconds)
+        let daysSince1970 = Int(totalSecs >= 0 ? totalSecs / 86400 : (totalSecs - 86399) / 86400)
+        var rem = Int(totalSecs - Int64(daysSince1970) * 86400)
+        if rem < 0 { rem += 86400 }
+        let z = daysSince1970 + 719468
+        let era = (z >= 0 ? z : z - 146096) / 146097
+        let doe = z - era * 146097
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+        let y = yoe + era * 400
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+        let mp = (5 * doy + 2) / 153
+        let d = doy - (153 * mp + 2) / 5 + 1
+        let m = mp + (mp < 10 ? 3 : -9)
+        self.year = y + (m <= 2 ? 1 : 0)
+        self.month = m
+        self.day = d
+        self.hour = rem / 3600
+        self.minute = (rem % 3600) / 60
+        self.second = rem % 60
+    }
+
+    #if !canImport(FoundationEssentials)
     /// Creates an `MPPLocalDateTime` from a Foundation `Date` in the specified calendar/timeZone (defaults to UTC).
     public init(date: Date, timeZone: TimeZone = TimeZone(secondsFromGMT: 0)!) {
         var cal = Calendar(identifier: .gregorian)
@@ -36,6 +60,7 @@ public struct MPPLocalDateTime: Sendable, Hashable, Comparable, Codable, CustomS
         self.minute = comps.minute ?? 0
         self.second = comps.second ?? 0
     }
+    #endif
 
     /// Parses an ISO-8601 / MSPDI timestamp string such as `"2026-06-01T08:00:00"` or `"2026-06-01"`.
     public static func parse(_ string: String) -> MPPLocalDateTime? {

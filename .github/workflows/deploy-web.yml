@@ -46,10 +46,17 @@ jobs:
           swift sdk list
 
       - name: Run MPPWriter Swift unit tests (Linux)
-        run: swift test --package-path MPPWriter
+        run: |
+          set -o pipefail
+          if ! swift test --package-path MPPWriter 2>&1 | tee /tmp/linux-test.log; then
+            ERR_SUMMARY=$(grep -E "error:|failed" /tmp/linux-test.log | head -n 20 | tr '\n' ' ')
+            echo "::error::Linux Swift test failed: ${ERR_SUMMARY:-$(tail -n 15 /tmp/linux-test.log | tr '\n' ' ')}"
+            exit 1
+          fi
 
       - name: Build xml2mpp.wasm (wasm32-unknown-wasip1 Release)
         run: |
+          set -o pipefail
           SDK_ID=$(swift sdk list | grep -i "wasm" | grep -vi "embedded" | head -n 1 | tr -d '[:space:]')
           echo "Building with Swift SDK: $SDK_ID"
           if ! swift build -c release --package-path MPPWriter --swift-sdk "$SDK_ID" --product xml2mpp 2>&1 | tee /tmp/wasm-build.log; then
