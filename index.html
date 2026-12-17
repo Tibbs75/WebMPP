@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebMPP — Project viewer &amp; editor</title>
+<link rel="icon" type="image/png" href="app-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f7d4f">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div id="app">
+  <div id="toolbar">
+    <div class="brand"><img class="logo" src="data:image/png;base64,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" alt="WebMPP">WebMPP</div>
+    <div class="grp">
+      <button class="tb" id="bNew" title="New project"><svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg><span class="lbl">New</span></button>
+      <button class="tb" id="bOpen" title="Open .mpp or .xml (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">Open</span></button>
+      <span class="split primary-split" id="saveSplit"><button class="tb primary" id="bSave" title="Save as native .mpp (Ctrl+S · Ctrl+Shift+S for Project XML)"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span class="lbl">Save</span></button><button class="tb primary caret" id="bSaveMenu" title="Save as XML, Export PDF, Export CSV, Project Title">▾</button></span>
+    </div>
+    <input id="projTitle" spellcheck="false" placeholder="No project open" title="File name — double-click to edit the project title" readonly>
+    <div class="grp">
+      <button class="tb" id="bUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="tb" id="bRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    </div>
+    <div class="grp">
+      <button class="tb" id="bAdd" title="Insert task (Ctrl+Enter)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Task</span></button>
+      <button class="tb" id="bMs" title="Insert / toggle milestone"><svg viewBox="0 0 24 24"><path d="m12 3 9 9-9 9-9-9z"/></svg><span class="lbl">Milestone</span></button>
+      <button class="tb" id="bSplit" title="Split Task — click a task bar where the work pauses, or drag to the date it resumes (Esc to cancel). Then drag the right part of the bar to move the restart date."><svg viewBox="0 0 24 24"><rect x="2.5" y="9" width="7" height="6" rx="1"/><rect x="14.5" y="9" width="7" height="6" rx="1"/><path d="M10.5 12h3" stroke-dasharray="1.2 1.6"/></svg><span class="lbl">Split Task</span></button>
+      <button class="tb" id="bDel" title="Delete task (⌫)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      <button class="tb" id="bOut" title="Outdent (Alt+Shift+←)"><svg viewBox="0 0 24 24"><path d="M21 6H9M21 12h-8M21 18H9M7 9l-4 3 4 3"/></svg></button>
+      <button class="tb" id="bIn" title="Indent (Alt+Shift+→)"><svg viewBox="0 0 24 24"><path d="M21 6H9M21 12h-8M21 18H9M3 9l4 3-4 3"/></svg></button>
+      <button class="tb" id="bLink" title="Link selected tasks (Finish-to-Start)"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg></button>
+      <button class="tb" id="bUnlink" title="Unlink selected tasks"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/><path d="M3 3l18 18"/></svg></button>
+      <button class="tb" id="bFmt" title="Text, fill and bar colours for the selected rows or cell"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="m6 16 6-12 6 12M8.5 11h7"/></svg><span class="lbl">Format</span></button>
+      <span class="split" id="fillSplit"><button class="tb" id="bFill" title="Fill the selected rows with this colour"><svg viewBox="0 0 24 24"><path d="m5 11 7-7 7 7-7 7z"/><path d="M19 13s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6z"/></svg><span id="fillSw" style="display:inline-block;width:14px;height:5px;border-radius:1px;margin-left:-2px;align-self:flex-end;margin-bottom:6px;background:#ffff00;outline:1px solid rgba(0,0,0,.15)"></span></button><button class="tb caret" id="bFillMenu" title="Choose the fill colour">▾</button></span>
+      <button class="tb" id="bPaint" title="Format Painter — copy formatting from selected cell/row, then click another cell or row to paste (Ctrl+Alt+C / Ctrl+Alt+V, Esc cancels)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="14" height="6" rx="1.5"/><path d="M17 6h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-7v2"/><rect x="10" y="14" width="4" height="7" rx="1"/></svg></button>
+      <button class="tb" id="bCal" title="Calendars: working days, public holidays and other non-working time"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M8 17h2"/></svg><span class="lbl">Calendars</span></button>
+      <button class="tb" id="bInfo" title="Task information (Shift+F2 / double-click row number)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span class="lbl">Info</span></button>
+    </div>
+    <div class="grp" title="Status date: the date you are reporting progress as of">
+      <span style="font-size:12px;color:var(--ink2);margin-right:4px">Status date</span>
+      <input type="date" id="statusDate">
+      <span class="split"><button class="tb" id="bProg" title="Update the selected task(s) % complete to match the status date">Update progress</button><button class="tb caret" id="bProgMenu" title="Update entire project">▾</button></span>
+      <button class="tb" id="bPLine" title="Show the progress line on the Gantt chart">Progress line</button>
+      <button class="tb" id="bCrit" title="Highlight the critical path — tasks with no slack that drive the finish date">Critical path</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="grp">
+      <button class="tb" id="bTheme" title="Appearance: light, dark or follow the system"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg><span class="lbl" id="themeLbl">System</span></button>
+      <button class="tb" id="bTl" title="Switch view: Split view → Timeline only → Gantt only"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg><span class="lbl" id="viewLbl">Split view</span></button>
+      <button class="tb" id="bZoomOut" title="Zoom out (or pinch / Ctrl+scroll on the chart)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+      <select class="tb" id="zoom" title="Gantt zoom"></select>
+      <button class="tb" id="bZoomIn" title="Zoom in (or pinch / Ctrl+scroll on the chart)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/></svg></button>
+      <button class="tb" id="bFit" title="Fit the whole project on screen">Fit</button>
+      <button class="tb" id="bColDone" title="Collapse every summary task whose subtasks are all 100% complete">Collapse completed</button>
+      <button class="tb" id="bExpAll" title="Expand all summary tasks">Expand all</button>
+      <button class="tb" id="bToday" title="Scroll to today">Today</button>
+      <button class="tb" id="bScrollTask" title="Scroll to selected task">Go to task</button>
+    </div>
+  </div>
+
+  <div id="pdfHeader"><h2 id="pdfTitle"></h2><span class="pdf-meta" id="pdfMeta"></span></div>
+
+  <section id="tlPane">
+    <div id="tlHead">Timeline <span class="spacer"></span>
+      <button class="tb" id="bTlReset" title="Undo pinch zoom on the timeline" style="display:none">Reset zoom</button>
+      <button class="tb" id="bTlAdd" title="Add selected tasks to the timeline / remove them"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="1"/><path d="M7 5v4M17 15v4"/></svg><span class="lbl">Add to Timeline</span></button>
+      <select class="tb" id="tlTarget" title="Which timeline bar “Add to Timeline” uses" style="display:none;max-width:150px"></select>
+      <button class="tb" id="bTlNew" title="Add another timeline bar (e.g. one per phase)">+ Add timeline bar</button>
+      <button class="tb" id="bTlSet" title="Name and date range of the active timeline bar">Bar settings…</button>
+      <button class="tb" id="bTlPng" title="Download the timeline as a PNG image">Export image</button>
+    </div>
+    <div id="tlSvgWrap"></div>
+  </section>
+  <div id="tlSplit" title="Drag to resize the timeline · double-click to fit"></div>
+
+  <div id="main">
+    <div id="gridPane"><div id="gridHead"></div><div id="gridBody" tabindex="0"></div></div>
+    <div id="splitter" title="Drag to resize"></div>
+    <div id="ganttPane"><div id="ganttHead"></div><div id="ganttBody"></div></div>
+  </div>
+
+  <div id="status">
+    <span id="stFile">No project</span><span id="dirtyFlag"></span>
+    <span id="stInfo"></span>
+    <span class="spacer" style="flex:1"></span>
+    <span id="stEngine"><span class="dot"></span>Loading .mpp engine…</span>
+    <span id="stVersion" style="margin-left:10px;padding-left:10px;border-left:1px solid var(--line);color:var(--ink2);font-variant-numeric:tabular-nums"></span>
+  </div>
+</div>
+
+<div id="welcome">
+  <div class="wcard">
+    <h1>Microsoft Project files, right in your browser</h1>
+    <p>Open an <b>.mpp</b> or Project <b>.xml</b> file to view and edit the task list, Gantt chart and timeline. Save directly back to native <b>.mpp</b> or Project XML — <b>100% locally in your browser</b> (your files never leave your device).</p>
+    <div class="wopts">
+      <button class="wopt" id="wOpen"><span class="wi"><svg viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span><span><b>Open a file…</b><small>.mpp or .xml — or drag a file anywhere onto this window</small></span></button>
+      <button class="wopt" id="wSample"><span class="wi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h9"/></svg></span><span><b>Open the sample project</b><small>A small app-launch plan with phases, milestones and resources</small></span></button>
+      <button class="wopt" id="wNew"><span class="wi"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Start a blank project</b><small>Build a new plan from scratch</small></span></button>
+    </div>
+    <div class="wfoot" id="wEngine"></div>
+  </div>
+</div>
+<div id="dropHint">Drop your .mpp or .xml file to open it</div>
+<div id="busy"><div><div class="spin"></div><span id="busyMsg">Opening…</span></div></div>
+<div id="tip"></div>
+<div id="toast"></div>
+<div id="ctx"></div>
+<div id="fmtPop"></div>
+<div id="fillPop"></div>
+<input type="file" id="fileIn" hidden accept=".mpp,.mpt,.xml,.mpx,.mspdi,.xer,.pmxml,.pp,.gan,.planner,.pod,.sdef,.fts,.cdpx,.prx">
+
+<dialog id="calDlg" style="width:min(900px,96vw)">
+  <form method="dialog">
+    <div class="dh">Calendars</div>
+    <div class="calwrap">
+      <div class="callist"><div id="calList"></div>
+        <div class="calbtns"><button type="button" class="btn" id="calNew" title="New calendar (Mon–Fri, no holidays)">New</button><button type="button" class="btn" id="calCopy" title="Copy the selected calendar">Copy</button><button type="button" class="btn" id="calDel" title="Delete the selected calendar">Delete</button></div>
+      </div>
+      <div class="caledit">
+        <label>Calendar name<input id="calName"></label>
+        <label class="chk" style="display:flex;color:var(--ink)"><input type="checkbox" id="calIsProj"> Project calendar — used by every task that doesn't have its own calendar</label>
+        <div class="sub">Working days</div>
+        <div class="daysrow" id="calDays"></div>
+        <div class="sub">Holidays and other exceptions</div>
+        <div class="ptable exwrap">
+          <table class="exfix"><colgroup><col><col style="width:150px"><col style="width:150px"><col style="width:130px"><col style="width:36px"></colgroup>
+            <thead><tr><th>Name</th><th>From</th><th>To</th><th>Type</th><th></th></tr></thead></table>
+          <div class="exscroll"><table class="exfix"><colgroup><col><col style="width:150px"><col style="width:150px"><col style="width:130px"><col style="width:36px"></colgroup><tbody id="calExc"></tbody></table></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center"><button type="button" class="btn link" id="calAddExc">+ Add a holiday or exception</button><span class="spacer" style="flex:1"></span><span id="calCount" style="font-size:12px;color:var(--ink3)"></span><button type="button" class="btn link" id="calClear" style="color:#c0392b">Remove all</button></div>
+        <div class="sub">Add public holidays</div>
+        <div class="pholrow"><select id="calRegion"></select> for <input id="calY1" type="number" style="width:84px"> to <input id="calY2" type="number" style="width:84px"> <button type="button" class="btn" id="calAddHol">Add holidays</button></div>
+        <div class="note">Public holidays are worked out from each region's standard rules (including weekend substitute days). Please check them against the official list. One-off and locally proclaimed days aren't included, so add or edit those above. For a calendar with no holidays, use <b>Remove all</b>.</div>
+      </div>
+    </div>
+    <div class="df"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">OK</button></div>
+  </form>
+</dialog>
+<dialog id="titleDlg" style="width:min(480px,94vw)">
+  <form method="dialog">
+    <div class="dh">Project title</div>
+    <div class="db">
+      <label class="full">Title stored in the file<input id="ptTitle" placeholder="e.g. Arrive SSM ONG Project Schedule"></label>
+      <div class="full" style="grid-column:1/-1;font-size:12px;color:var(--ink2)">This is the project's Title property, the one Microsoft Project shows under File &gt; Info. It's separate from the file name, which is what the header shows.</div>
+    </div>
+    <div class="df"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">OK</button></div>
+  </form>
+</dialog>
+<dialog id="pdfDlg" style="width:min(420px,94vw)">
+  <form method="dialog">
+    <div class="dh">Export as PDF</div>
+    <div class="db" style="grid-template-columns:1fr">
+      <div style="font-size:13px;color:var(--ink2)">Split view isn't offered for PDF export. Choose which view to print or save as PDF:</div>
+      <div style="display:grid;gap:8px;margin-top:4px">
+        <label class="chk"><input type="radio" name="pdfMode" value="gantt" checked> Full Gantt chart (columns trimmed at Start/Finish)</label>
+        <label class="chk"><input type="radio" name="pdfMode" value="timeline"> Timeline only</label>
+      </div>
+      <div style="font-size:12px;color:var(--ink3)">In the print dialog, choose <b>Save as PDF</b> and <b>Landscape</b> orientation (with Background graphics enabled).</div>
+    </div>
+    <div class="df"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">Continue to Print / PDF</button></div>
+  </form>
+</dialog>
+<dialog id="tlDlg" style="width:min(440px,94vw)">
+  <form method="dialog">
+    <div class="dh">Timeline bar</div>
+    <div class="db">
+      <label class="full">Name<input id="tbName" required placeholder="e.g. Phase 1 – Design"></label>
+      <label>Start date<input id="tbFrom" type="date"></label>
+      <label>Finish date<input id="tbTo" type="date"></label>
+      <div class="full" style="grid-column:1/-1;font-size:12px;color:var(--ink2)">Leave a date empty to follow the project's own start or finish. Items outside the dates are hidden on this bar; bars that cross the edge are cut with an arrow.</div>
+    </div>
+    <div class="df" style="justify-content:space-between"><button class="btn" value="delete" id="tbDel" formnovalidate style="color:#c0392b">Delete bar</button><span style="display:flex;gap:8px"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok">OK</button></span></div>
+  </form>
+</dialog>
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <div class="dh">Task Information</div>
+    <div class="db">
+      <label class="full">Name<input id="fName" required></label>
+      <label>Duration<span class="stepwrap"><input id="fDur" placeholder="e.g. 5d, 2w, 4h"></span></label>
+      <label>% Complete<span class="stepwrap"><input id="fPct" inputmode="numeric"></span></label>
+      <label>Start<input id="fStart" type="date"></label>
+      <label>Finish<input id="fFinish" type="date"></label>
+      <label>Task calendar<select id="fCal"></select></label>
+      <label>Schedule mode<select id="fMode"><option value="auto">Auto Scheduled</option><option value="manual">Manually Scheduled</option></select></label>
+      <label>Constraint<select id="fCType">
+        <option value="0">As Soon As Possible</option><option value="1">As Late As Possible</option>
+        <option value="4">Start No Earlier Than</option><option value="5">Start No Later Than</option>
+        <option value="6">Finish No Earlier Than</option><option value="7">Finish No Later Than</option>
+        <option value="2">Must Start On</option><option value="3">Must Finish On</option></select></label>
+      <label>Constraint date<input id="fCDate" type="date"></label>
+      <label>Resources<input id="fRes" placeholder="Comma-separated names" list="resList"></label>
+      <div class="full" style="grid-column:1/-1;display:flex;gap:18px;flex-wrap:wrap">
+        <label class="chk"><input type="checkbox" id="fMs"> Milestone</label>
+        <label class="chk"><input type="checkbox" id="fTl"> Show on timeline bar <b id="fTlName" style="margin-left:3px">Timeline</b></label>
+        <label class="chk"><input type="checkbox" id="fCall"> Display on Timeline as callout</label>
+      </div>
+      <div class="ptable">
+        <table><thead><tr><th style="width:70px">ID</th><th>Predecessor</th><th style="width:150px">Type</th><th style="width:90px">Lag</th><th style="width:34px"></th></tr></thead><tbody id="fPreds"></tbody></table>
+        <div style="padding:6px 8px"><button type="button" class="btn link" id="fAddPred">+ Add predecessor</button></div>
+      </div>
+      <label class="full">Notes<textarea id="fNotes"></textarea></label>
+    </div>
+    <div class="df"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" value="ok" id="fOk">OK</button></div>
+  </form>
+</dialog>
+<datalist id="resList"></datalist>
+
+<script src="assets/core.js"></script>
+<script src="assets/parser.js"></script>
+<script src="assets/views.js"></script>
+<script src="assets/interactions.js"></script>
+<script src="assets/export.js"></script>
+<script src="assets/bridge.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+name: Build, Test & Deploy WebMPP (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Swift 6.2
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.2"
+
+      - name: Cache Swift WebAssembly SDK
+        id: wasm-sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.swiftpm/swift-sdks
+          key: swift-wasm-sdk-6.2-RELEASE
+
+      - name: Install Swift 6.2 WebAssembly SDK
+        run: |
+          if ! swift sdk list | grep -qi "wasm"; then
+            swift sdk install \
+              https://download.swift.org/swift-6.2-release/wasm/swift-6.2-RELEASE/swift-6.2-RELEASE_wasm.artifactbundle.tar.gz \
+              --checksum fe4e8648309fce86ea522e9e0d1dc48e82df6ba6e5743dbf0c53db8429fb5224
+          fi
+          swift sdk list
+
+      - name: Run MPPWriter Swift unit tests (Linux)
+        run: swift test --package-path MPPWriter
+
+      - name: Build xml2mpp.wasm (wasm32-unknown-wasip1 Release)
+        run: |
+          SDK_ID=$(swift sdk list | grep -i "wasm" | head -n 1 | tr -d '[:space:]')
+          echo "Building with Swift SDK: $SDK_ID"
+          swift build -c release --package-path MPPWriter --swift-sdk "$SDK_ID" --product xml2mpp
+          BIN_DIR=$(swift build -c release --package-path MPPWriter --swift-sdk "$SDK_ID" --show-bin-path)
+          WASM_SRC="$BIN_DIR/xml2mpp.wasm"
+          if [ ! -f "$WASM_SRC" ]; then
+            WASM_SRC=$(find MPPWriter/.build -name "xml2mpp.wasm" | head -n 1)
+          fi
+          if [ ! -f "$WASM_SRC" ]; then
+            echo "::error::Could not locate compiled xml2mpp.wasm"
+            exit 1
+          fi
+          mkdir -p dist/wasm
+          cp "$WASM_SRC" dist/wasm/xml2mpp.wasm
+          ls -lh dist/wasm/xml2mpp.wasm
+
+      - name: Optimize xml2mpp.wasm size (wasm-strip + wasm-opt)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq wabt binaryen
+          cp dist/wasm/xml2mpp.wasm dist/wasm/xml2mpp.orig.wasm
+          wasm-strip dist/wasm/xml2mpp.wasm || cp dist/wasm/xml2mpp.orig.wasm dist/wasm/xml2mpp.wasm
+          if wasm-opt -Os --all-features dist/wasm/xml2mpp.wasm -o dist/wasm/xml2mpp.opt.wasm; then
+            mv dist/wasm/xml2mpp.opt.wasm dist/wasm/xml2mpp.wasm
+          else
+            echo "::warning::wasm-opt skipped; keeping stripped binary"
+            rm -f dist/wasm/xml2mpp.opt.wasm
+          fi
+          rm -f dist/wasm/xml2mpp.orig.wasm
+          RAW_SIZE=$(stat -c%s dist/wasm/xml2mpp.wasm)
+          GZ_SIZE=$(gzip -c -9 dist/wasm/xml2mpp.wasm | wc -c)
+          echo "xml2mpp.wasm: raw=$((RAW_SIZE / 1024)) KB, gzip=$((GZ_SIZE / 1024)) KB"
+
+      - name: Assemble static WebMPP bundle in dist/
+        run: |
+          cp index.html app-icon.png manifest.webmanifest sw.js README.md dist/
+          cp -r assets samples dist/
+          touch dist/.nojekyll
+
+      - name: Smoke-test xml2mpp.wasm via Node.js WASI (write + read .mpp)
+        run: |
+          node --input-type=module - <<'EOF'
+          import fs from 'node:fs';
+          import os from 'node:os';
+          import path from 'node:path';
+          import { WASI } from 'node:wasi';
+
+          const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'webmpp-wasi-'));
+          fs.copyFileSync('samples/Mobile-App-Launch.xml', path.join(workDir, 'in.xml'));
+          const wasmBytes = fs.readFileSync('dist/wasm/xml2mpp.wasm');
+          const mod = await WebAssembly.compile(wasmBytes);
+
+          async function run(args) {
+            const wasi = new WASI({
+              version: 'preview1',
+              args: ['xml2mpp', ...args],
+              env: { LC_ALL: 'C.UTF-8' },
+              preopens: { '/': workDir },
+              returnOnExit: true,
+            });
+            const inst = await WebAssembly.instantiate(mod, wasi.getImportObject());
+            return wasi.start(inst);
+          }
+
+          const rc1 = await run(['/in.xml', '/out.mpp']);
+          if (rc1 !== 0) throw new Error(`xml2mpp.wasm write exited with ${rc1}`);
+          const mppSize = fs.statSync(path.join(workDir, 'out.mpp')).size;
+          if (mppSize < 10000) throw new Error(`Unexpected small .mpp: ${mppSize} bytes`);
+
+          const rc2 = await run(['--read', '/out.mpp', '/rt.xml']);
+          if (rc2 !== 0) throw new Error(`xml2mpp.wasm --read exited with ${rc2}`);
+          const rtXml = fs.readFileSync(path.join(workDir, 'rt.xml'), 'utf8');
+          if (!rtXml.includes('Discovery') || !rtXml.includes('Launch')) {
+            throw new Error('Round-trip XML missing expected tasks');
+          }
+          console.log(`Node WASI xml2mpp.wasm smoke test PASSED (${mppSize} bytes .mpp)`);
+          EOF
+
+      - name: Run Headless Chrome E2E & in-browser WASM round-trip tests
+        env:
+          WEBMPP_SERVE_DIR: dist
+          WEBMPP_REQUIRE_WASM: "1"
+        run: python3 tests/run_tests.py
+
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

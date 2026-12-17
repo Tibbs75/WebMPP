@@ -1,0 +1,17 @@
+# re-creatable / machine-specific
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# private project data
+*.mpp
+*.mpt
+*.mpx
+*.xer
+
+# build outputs
+dist/
+wasm/
+MPPWriter/.build/
+MPPWriter/.swiftpm/
