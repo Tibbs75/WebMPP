@@ -754,6 +754,7 @@ class FrontendE2ETests(unittest.TestCase):
                 manifestName: manifest?.short_name || '',
                 swOk: swResp.ok,
                 wasmReady: !!engine.mpp,
+                engineError: engine.error || '',
               };
               if (engine.mpp) {
                 const t6 = S.tasks.find(x => x.uid === 6);
@@ -794,6 +795,10 @@ class FrontendE2ETests(unittest.TestCase):
             self.assertIn("Launch", res["rtNames"])
             self.assertEqual(res["rtBg"], "#fdf3c4")
             self.assertEqual(res["rtBar"], "#cc3300")
+        else:
+            # Even without xml2mpp.wasm present locally, the classic worker + bundled WASI shim
+            # must load cleanly and reach the wasm fetch (HTTP 404), never failing to load the worker.
+            self.assertIn("HTTP 404", res["engineError"])
 
     def test_13b_pdf_export_mode_toggles_header_and_hides_chrome(self):
         self._load_sample()

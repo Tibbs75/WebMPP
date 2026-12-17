@@ -2,9 +2,10 @@
    WebMPP — In-Browser WebAssembly Worker (Swift MPPWriter via WASI Preview 1)
    Runs 100% locally inside the user's browser tab — zero files ever leave the device.
    ========================================================================= */
-import { WASI, File, OpenFile, PreopenDirectory, ConsoleStdout } from './vendor/wasi/index.js';
+importScripts('./vendor/wasi-shim.js');
+const { WASI, File, OpenFile, PreopenDirectory, ConsoleStdout } = self.BrowserWasiShim;
 
-const WASM_URL = new URL('../wasm/xml2mpp.wasm', import.meta.url).href;
+const WASM_URL = new URL('../wasm/xml2mpp.wasm', self.location.href).href;
 let compiledModule = null;
 let loadPromise = null;
 
@@ -67,7 +68,7 @@ async function runXml2Mpp(args, inputFiles) {
     rootDir                                                          // fd 3: preopened '/'
   ];
 
-  const wasi = new WASI(['xml2mpp', ...args], ['LC_ALL=C.UTF-8', 'LANG=C.UTF-8'], fds);
+  const wasi = new WASI(['xml2mpp', ...args], ['LC_ALL=C.UTF-8', 'LANG=C.UTF-8'], fds, { debug: false });
   const instance = await WebAssembly.instantiate(mod, {
     wasi_snapshot_preview1: wasi.wasiImport
   });

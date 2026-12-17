@@ -1,5 +1,5 @@
 /* WebMPP offline-first PWA Service Worker */
-const CACHE = 'webmpp-v1.0.0';
+const CACHE = 'webmpp-v1.0.1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,14 +14,7 @@ const CORE_ASSETS = [
   './assets/bridge.js',
   './assets/app.js',
   './assets/wasm-worker.js',
-  './assets/vendor/wasi/index.js',
-  './assets/vendor/wasi/wasi.js',
-  './assets/vendor/wasi/wasi_defs.js',
-  './assets/vendor/wasi/fs_mem.js',
-  './assets/vendor/wasi/fs_opfs.js',
-  './assets/vendor/wasi/fd.js',
-  './assets/vendor/wasi/debug.js',
-  './assets/vendor/wasi/strace.js',
+  './assets/vendor/wasi-shim.js',
   './samples/Mobile-App-Launch.xml',
   './wasm/xml2mpp.wasm'
 ];

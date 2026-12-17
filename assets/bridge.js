@@ -12,7 +12,7 @@ let _wasmInitPromise = null;
 
 function _ensureWasmWorker(){
   if(_wasmWorker) return _wasmWorker;
-  _wasmWorker = new Worker('assets/wasm-worker.js', { type: 'module' });
+  _wasmWorker = new Worker('assets/wasm-worker.js');
   _wasmWorker.onmessage = (ev) => {
     const m = ev.data || {};
     const cb = _wasmWait.get(m.id);
@@ -23,8 +23,11 @@ function _ensureWasmWorker(){
     else cb.rej(new Error(m.error || 'WebAssembly .mpp engine error'));
   };
   _wasmWorker.onerror = (err) => {
-    const msg = (err && err.message) ? err.message : 'WebAssembly worker failed to load';
-    for(const cb of _wasmWait.values()) cb.rej(new Error(msg));
+    console.error('WebMPP WASM worker error:', err);
+    const detail = err && err.message
+      ? `${err.message}${err.lineno ? ` (line ${err.lineno})` : ''}`
+      : 'WebAssembly worker failed to load';
+    for(const cb of _wasmWait.values()) cb.rej(new Error(detail));
     _wasmWait.clear();
     _wasmWorker = null;
     _wasmInitPromise = null;
